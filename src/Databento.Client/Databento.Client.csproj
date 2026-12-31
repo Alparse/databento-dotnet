@@ -9,7 +9,7 @@
 
     <!-- Package Information -->
     <PackageId>Databento.Client</PackageId>
-    <Version>5.3.6</Version>
+    <Version>5.3.7</Version>
     <Authors>Alparse</Authors>
     <Company>Databento</Company>
     <Product>databento-dotnet</Product>
@@ -20,7 +20,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/Alparse/databento-dotnet</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>v5.3.6: Fix BatchSubmitJobAsync splitDuration being mis-mapped to databento-cpp (Month was sent as year, Day as week, None as day) and the returned BatchJob.SplitDuration being decoded with the wrong ordering. Adds SplitDuration.Year. Unsupported Compression/Delivery values now fail with a clear error instead of being sent as &quot;Unknown&quot; (Issue #37).</PackageReleaseNotes>
+    <PackageReleaseNotes>v5.3.7: Fix HistoricalClient.GetRangeAsync reporting a failed query twice. The caller received the exception from await foreach, and the runtime later raised TaskScheduler.UnobservedTaskException with the same error, because the background query task was left faulted and unobserved. Both overloads now deliver every failure through the record stream only (Issue #38).</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
 
     <!-- XML Documentation -->

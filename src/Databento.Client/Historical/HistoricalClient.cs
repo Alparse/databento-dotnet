@@ -176,7 +176,7 @@ public sealed class HistoricalClient : IHistoricalClient
                     if (recordBytes == null)
                     {
                         var ex = new DbentoException("Received null pointer from native code");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
@@ -184,14 +184,14 @@ public sealed class HistoricalClient : IHistoricalClient
                     if (recordLength == 0)
                     {
                         var ex = new DbentoException("Received zero-length record");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
                     if (recordLength > int.MaxValue)
                     {
                         var ex = new DbentoException($"Record too large: {recordLength} bytes exceeds maximum {int.MaxValue}");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
@@ -199,7 +199,7 @@ public sealed class HistoricalClient : IHistoricalClient
                     if (recordLength > Utilities.Constants.MaxReasonableRecordSize)
                     {
                         var ex = new DbentoException($"Record suspiciously large: {recordLength} bytes");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
@@ -221,7 +221,7 @@ public sealed class HistoricalClient : IHistoricalClient
                 catch (Exception ex)
                 {
                     // MEDIUM FIX: Don't swallow exceptions - propagate to caller via channel completion
-                    channel.Writer.Complete(ex);
+                    channel.Writer.TryComplete(ex);
                     throw;
                 }
             };
@@ -230,11 +230,14 @@ public sealed class HistoricalClient : IHistoricalClient
         // Store callback to prevent GC collection while native code holds reference
         _activeCallbacks[callbackId] = recordCallback;
 
-        // Start query on background thread
-        var queryTask = Task.Run(() =>
+        // Start query on background thread. Every failure reaches the caller through the channel,
+        // so this task never faults and cannot raise TaskScheduler.UnobservedTaskException (Issue #38).
+        _ = Task.Run(() =>
         {
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 // MEDIUM FIX: Increased from 512 to 2048 for full error context
             byte[] errorBuffer = new byte[Utilities.Constants.ErrorBufferSize];
 
@@ -258,22 +261,26 @@ public sealed class HistoricalClient : IHistoricalClient
                     // MEDIUM FIX: Use exception factory method for proper exception type mapping
                     throw DbentoException.CreateFromErrorCode($"Historical query failed: {error}", result);
                 }
+
+                channel.Writer.TryComplete();
+            }
+            catch (Exception ex)
+            {
+                // TryComplete: the record callback may already have completed the channel with its own error
+                channel.Writer.TryComplete(ex);
             }
             finally
             {
-                channel.Writer.Complete();
                 // Remove callback from active set after native operation completes
                 _activeCallbacks.TryRemove(callbackId, out _);
             }
-        }, cancellationToken);
+        });
 
-        // Stream results
+        // Stream results. Buffered records are yielded first; a query failure is then rethrown here.
         await foreach (var record in channel.Reader.ReadAllAsync(cancellationToken))
         {
             yield return record;
         }
-
-        await queryTask.ConfigureAwait(false);
     }
 
     /// <summary>
@@ -332,28 +339,28 @@ public sealed class HistoricalClient : IHistoricalClient
                     if (recordBytes == null)
                     {
                         var ex = new DbentoException("Received null pointer from native code");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
                     if (recordLength == 0)
                     {
                         var ex = new DbentoException("Received zero-length record");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
                     if (recordLength > int.MaxValue)
                     {
                         var ex = new DbentoException($"Record too large: {recordLength} bytes exceeds maximum {int.MaxValue}");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
                     if (recordLength > Utilities.Constants.MaxReasonableRecordSize)
                     {
                         var ex = new DbentoException($"Record suspiciously large: {recordLength} bytes");
-                        channel.Writer.Complete(ex);
+                        channel.Writer.TryComplete(ex);
                         return;
                     }
 
@@ -373,7 +380,7 @@ public sealed class HistoricalClient : IHistoricalClient
                 }
                 catch (Exception ex)
                 {
-                    channel.Writer.Complete(ex);
+                    channel.Writer.TryComplete(ex);
                     throw;
                 }
             };
@@ -382,11 +389,14 @@ public sealed class HistoricalClient : IHistoricalClient
         // Store callback to prevent GC collection
         _activeCallbacks[callbackId] = recordCallback;
 
-        // Start query on background thread
-        var queryTask = Task.Run(() =>
+        // Start query on background thread. Every failure reaches the caller through the channel,
+        // so this task never faults and cannot raise TaskScheduler.UnobservedTaskException (Issue #38).
+        _ = Task.Run(() =>
         {
             try
             {
+                cancellationToken.ThrowIfCancellationRequested();
+
                 byte[] errorBuffer = new byte[Utilities.Constants.ErrorBufferSize];
 
                 var result = NativeMethods.dbento_historical_get_range_with_symbology(
@@ -412,27 +422,24 @@ public sealed class HistoricalClient : IHistoricalClient
                 }
 
                 // Success - mark channel as complete
-                channel.Writer.Complete();
+                channel.Writer.TryComplete();
             }
             catch (Exception ex)
             {
-                // Propagate exception to channel so await foreach sees it immediately
-                channel.Writer.Complete(ex);
-                throw;
+                // TryComplete: the record callback may already have completed the channel with its own error
+                channel.Writer.TryComplete(ex);
             }
             finally
             {
                 _activeCallbacks.TryRemove(callbackId, out _);
             }
-        }, cancellationToken);
+        });
 
-        // Stream results
+        // Stream results. Buffered records are yielded first; a query failure is then rethrown here.
         await foreach (var record in channel.Reader.ReadAllAsync(cancellationToken))
         {
             yield return record;
         }
-
-        await queryTask.ConfigureAwait(false);
     }
 
     /// <summary>

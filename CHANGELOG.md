@@ -5,6 +5,12 @@ All notable changes to databento-dotnet will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.3.7] - 2026-12-31
+
+### Fixed
+
+- **Fix `GetRangeAsync` reporting a failed query twice** — when a historical range query failed (for example HTTP 504 from `/v0/timeseries.get_range`), the caller received the exception from `await foreach`, but the background task that ran the query was left faulted and never observed, so the runtime later raised `TaskScheduler.UnobservedTaskException` with the same error. Both `GetRangeAsync` overloads now deliver every failure through the record stream only, and the background task never faults. This also covers a caller that stops enumerating early or cancels (Issue #38)
+
 ## [5.3.6] - 2026-09-07
 
 ### Fixed
