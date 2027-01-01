@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -9,18 +9,18 @@
 
     <!-- Package Information -->
     <PackageId>Databento.Client</PackageId>
-    <Version>5.3.7</Version>
+    <Version>5.4.0</Version>
     <Authors>Alparse</Authors>
     <Company>Databento</Company>
     <Product>databento-dotnet</Product>
-    <Description>High-performance .NET client for Databento market data with live streaming, historical queries, backtesting, and reference data APIs. Supports all 20 DBN record types with async/await and IAsyncEnumerable.</Description>
-    <PackageTags>databento;market-data;financial;trading;streaming;historical;backtesting;real-time;dbn;equities;futures;options</PackageTags>
+    <Description>High-performance .NET client for Databento market data with live streaming, historical queries, backtesting, and reference data APIs. Supports all 20 DBN record types with async/await and IAsyncEnumerable. Targets .NET 8, .NET 9 and .NET 10.</Description>
+    <PackageTags>databento;market-data;financial;trading;streaming;historical;backtesting;real-time;dbn;equities;futures;options;net8;net9;net10</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Alparse/databento-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/Alparse/databento-dotnet</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>v5.3.7: Fix HistoricalClient.GetRangeAsync reporting a failed query twice. The caller received the exception from await foreach, and the runtime later raised TaskScheduler.UnobservedTaskException with the same error, because the background query task was left faulted and unobserved. Both overloads now deliver every failure through the record stream only (Issue #38).</PackageReleaseNotes>
+    <PackageReleaseNotes>v5.4.0: Add a native .NET 10 target. The package now ships net8.0, net9.0 and net10.0 builds, so .NET 10 apps resolve a net10.0 assembly instead of falling back to net9.0. .NET 8 and .NET 9 apps get the same builds as before. No API changes; native library unchanged from 5.3.7.</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
 
     <!-- XML Documentation -->
@@ -38,6 +38,7 @@
   <ItemGroup>
     <None Include="..\Databento.Interop\bin\$(Configuration)\net8.0\Databento.Interop.dll" Pack="true" PackagePath="lib\net8.0" />
     <None Include="..\Databento.Interop\bin\$(Configuration)\net9.0\Databento.Interop.dll" Pack="true" PackagePath="lib\net9.0" />
+    <None Include="..\Databento.Interop\bin\$(Configuration)\net10.0\Databento.Interop.dll" Pack="true" PackagePath="lib\net10.0" />
   </ItemGroup>
 
   <ItemGroup>

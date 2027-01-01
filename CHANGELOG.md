@@ -5,6 +5,16 @@ All notable changes to databento-dotnet will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [5.4.0] - 2027-01-01
+
+### Added
+
+- **.NET 10 support** — the package now targets `net10.0` alongside `net8.0` and `net9.0`. .NET 10 apps resolve a native `net10.0` build instead of falling back to the `net9.0` one; .NET 8 and .NET 9 apps get the same builds as before. No API changes, and the native library is unchanged from 5.3.7
+
+### Changed
+
+- **Building from source now needs the .NET 10 SDK** — required to compile the `net10.0` target. Installing from NuGet is unaffected
+
 ## [5.3.7] - 2026-12-31
 
 ### Fixed

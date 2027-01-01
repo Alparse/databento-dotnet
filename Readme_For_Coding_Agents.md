@@ -2,9 +2,9 @@
 
 > **For AI coding agents**: This document is optimized for programmatic consumption by agentic code tools (Claude Code CLI, Cursor, GitHub Copilot Workspace, etc.). Use this as your primary reference when working with the Databento.Client library.
 
-**Library**: `Databento.Client` v5.3.7
+**Library**: `Databento.Client` v5.4.0
 **Package**: `dotnet add package Databento.Client`
-**Runtime**: .NET 8.0 / 9.0
+**Runtime**: .NET 8.0 / 9.0 / 10.0
 **Platforms**: Windows x64 (NuGet) | Linux/macOS (build from source)
 
 ---
