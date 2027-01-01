@@ -54,7 +54,7 @@
     <None Include="..\..\README.md" Pack="true" PackagePath="\" />
 
     <!-- Include native libraries from Interop project -->
-    <None Include="..\Databento.Interop\runtimes\**\*" Pack="true" PackagePath="runtimes" />
+    <None Include="..\Databento.Interop\runtimes\**\*" Exclude="..\Databento.Interop\runtimes\**\*.pdb" Pack="true" PackagePath="runtimes" />
 
     <!-- Include build targets to copy native DLLs -->
     <None Include="build\Databento.Client.targets" Pack="true" PackagePath="build" />

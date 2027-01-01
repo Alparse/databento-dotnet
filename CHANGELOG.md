@@ -5,6 +5,12 @@ All notable changes to databento-dotnet will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Stop packing native debug files** — native `.pdb` files left in `runtimes/` by a local native build were being packed into both the NuGet package and its symbols package. nuget.org rejects a symbols package that contains non-portable PDBs, and the files added about 7 MB to the main package. They are now excluded from packaging
+
 ## [5.4.0] - 2027-01-01
 
 ### Added

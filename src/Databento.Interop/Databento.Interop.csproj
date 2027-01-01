@@ -14,7 +14,7 @@
 
   <ItemGroup>
     <!-- Include native libraries in NuGet package -->
-    <None Include="runtimes\**\*" Pack="true" PackagePath="runtimes" />
+    <None Include="runtimes\**\*" Exclude="runtimes\**\*.pdb" Pack="true" PackagePath="runtimes" />
   </ItemGroup>
 
   <ItemGroup>
