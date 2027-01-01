@@ -9,7 +9,7 @@
 
     <!-- Package Information -->
     <PackageId>Databento.Client</PackageId>
-    <Version>5.4.0</Version>
+    <Version>5.4.1</Version>
     <Authors>Alparse</Authors>
     <Company>Databento</Company>
     <Product>databento-dotnet</Product>
@@ -20,7 +20,7 @@
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/Alparse/databento-dotnet</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>v5.4.0: Add a native .NET 10 target. The package now ships net8.0, net9.0 and net10.0 builds, so .NET 10 apps resolve a net10.0 assembly instead of falling back to net9.0. .NET 8 and .NET 9 apps get the same builds as before. No API changes; native library unchanged from 5.3.7.</PackageReleaseNotes>
+    <PackageReleaseNotes>v5.4.1: Packaging fix. Native debug (.pdb) files are no longer packed, which cuts the package from 10.9 MB to 3.6 MB and lets the symbols package pass nuget.org validation. Targets .NET 8, .NET 9 and .NET 10 (net10.0 added in 5.4.0). No code or API changes; native library unchanged from 5.3.7.</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
 
     <!-- XML Documentation -->
