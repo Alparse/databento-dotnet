@@ -52,6 +52,7 @@ jobs:
             runtimes/win-x64/native/vcruntime140.dll \
             runtimes/win-x64/native/vcruntime140_1.dll \
             runtimes/linux-x64/native/libdatabento_native.so \
+            runtimes/linux-arm64/native/libdatabento_native.so \
             lib/net8.0/Databento.Client.dll lib/net8.0/Databento.Interop.dll \
             lib/net9.0/Databento.Client.dll lib/net9.0/Databento.Interop.dll \
             lib/net10.0/Databento.Client.dll lib/net10.0/Databento.Interop.dll \
@@ -106,15 +107,16 @@ jobs:
           ./build/package-check.sh --package-dir package --framework net8.0 --framework net9.0 --framework net10.0 --framework net11.0 $network
 
   linux:
-    name: ${{ matrix.image }}
+    name: ${{ matrix.image }} ${{ matrix.arch }}
     needs: pack
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.arch == 'arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     container: ${{ matrix.image }}
     environment: live-api
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
+        arch: [x64, arm64]
         image:
           - ubuntu:22.04
           - ubuntu:24.04
@@ -152,8 +154,10 @@ jobs:
       - name: Show the system libraries the native library will use
         run: |
           cat /etc/os-release | grep PRETTY_NAME
+          uname -m
           ldd --version | head -n 1
           ls -la /usr/lib/x86_64-linux-gnu/libssl.so.3 /usr/lib/x86_64-linux-gnu/libzstd.so.1 \
+                 /usr/lib/aarch64-linux-gnu/libssl.so.3 /usr/lib/aarch64-linux-gnu/libzstd.so.1 \
                  /usr/lib64/libssl.so.3 /usr/lib64/libzstd.so.1 2>/dev/null || true
 
       - name: Run the package check on .NET 8, 9, 10 and 11

@@ -5,7 +5,7 @@
 **Library**: `Databento.Client` v5.4.1
 **Package**: `dotnet add package Databento.Client`
 **Runtime**: .NET 8.0 / 9.0 / 10.0 / 11.0
-**Platforms**: Windows x64 and Linux x64 (NuGet) | macOS, Linux ARM64, Alpine (build the native library from source)
+**Platforms**: Windows x64, Linux x64 and Linux ARM64 (NuGet) | macOS, Alpine (build the native library from source)
 
 ---
 

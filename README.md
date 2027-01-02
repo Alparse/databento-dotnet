@@ -28,7 +28,7 @@ dotnet add package Databento.Client
 
 **Requirements:** .NET 8.0, .NET 9.0, .NET 10.0 or .NET 11.0 — the package ships a build for each (`net8.0`, `net9.0`, `net10.0`, `net11.0`)
 
-**Platforms:** Windows x64 and Linux x64 work straight from the NuGet package. macOS, Linux ARM64 and Alpine need the native library [built from source](#building-from-source) — see [Supported Platforms](#supported-platforms)
+**Platforms:** Windows x64, Linux x64 and Linux ARM64 work straight from the NuGet package. macOS and Alpine need the native library [built from source](#building-from-source) — see [Supported Platforms](#supported-platforms)
 
 ## Quick Start
 
@@ -440,8 +440,8 @@ The .NET code runs anywhere .NET does. The native library underneath it (a wrapp
 |---|---|---|
 | Windows x64 | Yes | |
 | Linux x64 | Yes | glibc 2.34+ and OpenSSL 3: Ubuntu 22.04+, Debian 12+, RHEL 9+, Amazon Linux 2023 |
-| Linux x64, older distributions (RHEL 8, Ubuntu 20.04) | No | Build from source; not tested |
-| Linux ARM64 (AWS Graviton, Raspberry Pi) | No | Build from source; not tested |
+| Linux ARM64 (AWS Graviton, Raspberry Pi 64-bit) | Yes | Same requirements as Linux x64 |
+| Linux, older distributions (RHEL 8, Ubuntu 20.04) | No | Build from source; not tested |
 | Alpine Linux (musl) | No | Build from source; not tested |
 | macOS (Apple Silicon or Intel) | No | Build from source; not tested by this project's CI |
 | Windows ARM64 | No | Not supported |
@@ -450,7 +450,7 @@ On a platform marked "No", installing the package succeeds but the first call fa
 
 ## Building from Source
 
-> **Note:** You only need this on a platform the NuGet package does not cover (see [Supported Platforms](#supported-platforms)), or to change the library itself. On Windows x64 and Linux x64, `dotnet add package Databento.Client` is enough.
+> **Note:** You only need this on a platform the NuGet package does not cover (see [Supported Platforms](#supported-platforms)), or to change the library itself. On Windows x64, Linux x64 and Linux ARM64, `dotnet add package Databento.Client` is enough.
 
 ### Windows
 
@@ -529,17 +529,17 @@ databento-dotnet/
 
 ### DllNotFoundException
 
-The NuGet package includes native libraries for **Windows x64** and **Linux x64**. The exception message lists every path that was searched and, when a file was found but could not load, the operating system's reason.
+The NuGet package includes native libraries for **Windows x64**, **Linux x64** and **Linux ARM64**. The exception message lists every path that was searched and, when a file was found but could not load, the operating system's reason.
 
 **On Windows:**
 1. Try `dotnet restore --force`
 2. Install [VC++ 2022 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
 
-**On Linux x64:**
+**On Linux (x64 or ARM64):**
 - The library needs glibc 2.34 or later and the system's OpenSSL 3 and zstd (`libssl.so.3`, `libcrypto.so.3`, `libzstd.so.1`). Ubuntu 22.04+, Debian 12+, RHEL 9+ and Amazon Linux 2023 have them; on a minimal Debian or Ubuntu image run `apt-get install libssl3 libzstd1`
 - On older distributions (RHEL 8, Ubuntu 20.04), [build from source](#building-from-source)
 
-**On macOS, Linux ARM64 or Alpine:**
+**On macOS or Alpine:**
 - The package has no native library for these. [Build it from source](#building-from-source) and [copy it next to your app](#using-your-own-build-with-the-nuget-package)
 
 ### Connection Issues
