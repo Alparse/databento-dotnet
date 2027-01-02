@@ -51,13 +51,21 @@ jobs:
           ls -la $found
 
   package-binary:
-    # Builds the Linux x64 library that ships inside the NuGet package.
+    # Builds the Linux x64 and ARM64 libraries that ship inside the NuGet package.
     # AlmaLinux 9 is the oldest mainstream base with OpenSSL 3 (glibc 2.34), so a
     # library built here also loads on Ubuntu 22.04+, Debian 12+ and Amazon Linux 2023.
     # databento-cpp is built exactly as published: same CMake options as build-native.sh.
-    name: Linux x64 library for the package
+    name: ${{ matrix.rid }} library for the package
     if: github.repository == 'Alparse/databento-dotnet'
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - rid: linux-x64
+            runner: ubuntu-latest
+          - rid: linux-arm64
+            runner: ubuntu-24.04-arm
     container: almalinux:9
     timeout-minutes: 45
 
@@ -79,11 +87,11 @@ jobs:
         run: ./build/build-native.sh --configuration Release
 
       - name: Strip debug information
-        run: strip --strip-unneeded src/Databento.Interop/runtimes/linux-x64/native/libdatabento_native.so
+        run: strip --strip-unneeded src/Databento.Interop/runtimes/${{ matrix.rid }}/native/libdatabento_native.so
 
       - name: Check what the library needs at run time
         run: |
-          so=src/Databento.Interop/runtimes/linux-x64/native/libdatabento_native.so
+          so=src/Databento.Interop/runtimes/${{ matrix.rid }}/native/libdatabento_native.so
           ls -la "$so"
           echo "--- shared libraries it loads"
           readelf -d "$so" | grep NEEDED
@@ -103,6 +111,6 @@ jobs:
 
       - uses: actions/upload-artifact@v4
         with:
-          name: linux-x64-native
-          path: src/Databento.Interop/runtimes/linux-x64/native/libdatabento_native.so
+          name: ${{ matrix.rid }}-native
+          path: src/Databento.Interop/runtimes/${{ matrix.rid }}/native/libdatabento_native.so
           if-no-files-found: error
