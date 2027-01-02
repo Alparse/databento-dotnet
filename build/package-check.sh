@@ -5,6 +5,8 @@
 #   build/package-check.sh --package-dir <dir>     check an already packed .nupkg in <dir> (no pack)
 #   build/package-check.sh --framework net8.0      check one framework only (repeatable)
 #   build/package-check.sh --write-expected        rewrite tests/PackageCheck/Data/expected.txt
+#   build/package-check.sh --network net10.0       on that one framework, also call the Historical and Live
+#                                                  APIs; needs DATABENTO_API_KEY and makes three small requests
 #
 # Works in Git Bash on Windows and in bash on Linux. Needs no API key and no network
 # beyond restoring NuGet packages.
@@ -16,6 +18,7 @@ CHECK_DIR="$ROOT_DIR/tests/PackageCheck"
 SOURCE_DIR="$ROOT_DIR/artifacts/package-check"
 PACKAGE_DIR=""
 WRITE_EXPECTED=false
+NETWORK_FRAMEWORK=""
 FRAMEWORKS=()
 
 while [[ $# -gt 0 ]]; do
@@ -23,6 +26,7 @@ while [[ $# -gt 0 ]]; do
         --package-dir) PACKAGE_DIR="$2"; shift 2 ;;
         --framework) FRAMEWORKS+=("$2"); shift 2 ;;
         --write-expected) WRITE_EXPECTED=true; shift ;;
+        --network) NETWORK_FRAMEWORK="$2"; shift 2 ;;
         *) echo "Unknown option: $1" >&2; exit 2 ;;
     esac
 done
@@ -69,7 +73,11 @@ for framework in "${FRAMEWORKS[@]}"; do
         dotnet "bin/Release/$framework/PackageCheck.dll" --write-expected "$CHECK_DIR/Data/expected.txt"
         exit $?
     fi
-    dotnet "bin/Release/$framework/PackageCheck.dll" || STATUS=1
+    APP_ARGS=()
+    if [[ "$framework" == "$NETWORK_FRAMEWORK" ]]; then
+        APP_ARGS=(--network)
+    fi
+    dotnet "bin/Release/$framework/PackageCheck.dll" ${APP_ARGS[@]+"${APP_ARGS[@]}"} || STATUS=1
 done
 
 echo

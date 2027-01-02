@@ -2,7 +2,9 @@ name: Package check
 
 # Packs Databento.Client exactly as a release would, then installs the packed file
 # into a small console app (tests/PackageCheck) and decodes sample DBN files with it.
-# Needs no API key. Runs on Windows and on several Linux distributions.
+# Runs on Windows and on several Linux distributions. On one .NET version per system it
+# also makes three small calls to the Historical and Live APIs, using the DATABENTO_API_KEY
+# secret of the live-api environment. Pull requests from forks get no key and skip those calls.
 
 on:
   push:
@@ -75,6 +77,7 @@ jobs:
     name: Windows
     needs: pack
     runs-on: windows-latest
+    environment: live-api
     timeout-minutes: 15
 
     steps:
@@ -95,13 +98,19 @@ jobs:
 
       - name: Run the package check on .NET 8, 9, 10 and 11
         shell: bash
-        run: ./build/package-check.sh --package-dir package --framework net8.0 --framework net9.0 --framework net10.0 --framework net11.0
+        env:
+          DATABENTO_API_KEY: ${{ secrets.DATABENTO_API_KEY }}
+        run: |
+          network=""
+          if [ -n "$DATABENTO_API_KEY" ]; then network="--network net10.0"; elif [ "${{ github.event_name }}" = "pull_request" ]; then echo "Pull request: no API key, skipping the network checks"; else echo "DATABENTO_API_KEY is missing from the live-api environment" >&2; exit 1; fi
+          ./build/package-check.sh --package-dir package --framework net8.0 --framework net9.0 --framework net10.0 --framework net11.0 $network
 
   linux:
     name: ${{ matrix.image }}
     needs: pack
     runs-on: ubuntu-latest
     container: ${{ matrix.image }}
+    environment: live-api
     timeout-minutes: 15
     strategy:
       fail-fast: false
@@ -148,4 +157,9 @@ jobs:
                  /usr/lib64/libssl.so.3 /usr/lib64/libzstd.so.1 2>/dev/null || true
 
       - name: Run the package check on .NET 8, 9, 10 and 11
-        run: bash build/package-check.sh --package-dir package --framework net8.0 --framework net9.0 --framework net10.0 --framework net11.0
+        env:
+          DATABENTO_API_KEY: ${{ secrets.DATABENTO_API_KEY }}
+        run: |
+          network=""
+          if [ -n "$DATABENTO_API_KEY" ]; then network="--network net10.0"; elif [ "${{ github.event_name }}" = "pull_request" ]; then echo "Pull request: no API key, skipping the network checks"; else echo "DATABENTO_API_KEY is missing from the live-api environment" >&2; exit 1; fi
+          bash build/package-check.sh --package-dir package --framework net8.0 --framework net9.0 --framework net10.0 --framework net11.0 $network

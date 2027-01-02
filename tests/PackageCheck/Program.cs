@@ -1,20 +1,23 @@
 // Package check: proves that the packed Databento.Client NuGet package installs,
 // loads its native library and decodes DBN files correctly on this machine.
 //
-// It needs no API key and no network. Exit code 0 means every check passed.
+// Without --network it needs no API key and no network. Exit code 0 means every check passed.
 //
 //   PackageCheck                           run the checks
 //   PackageCheck --write-expected <file>   write this machine's decoded output to <file>
+//   PackageCheck --network                 also call the Historical and Live APIs (needs DATABENTO_API_KEY)
 
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Text.Json;
+using Databento.Client.Builders;
 using Databento.Client.Dbn;
 using Databento.Client.Models;
 
 var dataDir = Path.Combine(AppContext.BaseDirectory, "Data");
 var writeExpectedTo = args.Length == 2 && args[0] == "--write-expected" ? args[1] : null;
+var network = args.Contains("--network");
 var failures = new List<string>();
 var passed = 0;
 
@@ -142,6 +145,72 @@ else
                 throw new InvalidOperationException($"line {i + 1} differs\n      expected: {e}\n      actual:   {a}");
         }
     });
+}
+
+// 6. Optional network checks (--network). These use DATABENTO_API_KEY and make three small
+//    requests: one free metadata call, one minute of historical trades, and a live login.
+if (network)
+{
+    var apiKey = Environment.GetEnvironmentVariable("DATABENTO_API_KEY");
+    Console.WriteLine();
+    Check("DATABENTO_API_KEY is set", () => Require(!string.IsNullOrWhiteSpace(apiKey), "the environment variable is empty or missing"));
+
+    if (!string.IsNullOrWhiteSpace(apiKey))
+    {
+        await CheckAsync("Historical API: list schemas over HTTPS", async () =>
+        {
+            await using var client = new HistoricalClientBuilder().WithApiKey(apiKey).Build();
+            var schemas = await client.ListSchemasAsync("EQUS.MINI");
+            Require(schemas.Contains(Schema.Trades), $"EQUS.MINI schemas do not include trades ({schemas.Count} returned)");
+        });
+
+        await CheckAsync("Historical API: one minute of NVDA trades", async () =>
+        {
+            await using var client = new HistoricalClientBuilder().WithApiKey(apiKey).Build();
+            var start = new DateTimeOffset(2025, 11, 11, 14, 30, 0, TimeSpan.Zero);
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(90));
+            var trades = new List<TradeMessage>();
+            await foreach (var record in client.GetRangeAsync("EQUS.MINI", Schema.Trades, new[] { "NVDA" }, start, start.AddMinutes(1)).WithCancellation(timeout.Token))
+            {
+                if (record is TradeMessage trade)
+                    trades.Add(trade);
+            }
+
+            Require(trades.Count > 100, $"expected several hundred trades, got {trades.Count}");
+            Equal(195185000000L, trades[0].Price, "first trade price");
+            Equal(50u, trades[0].Size, "first trade size");
+            Console.WriteLine($"        {trades.Count} trades");
+        });
+
+        await CheckAsync("Live API: connect, log in and subscribe", async () =>
+        {
+            await using var client = new LiveClientBuilder().WithApiKey(apiKey).Build();
+            await client.SubscribeAsync(dataset: "EQUS.MINI", schema: Schema.Trades, symbols: new[] { "NVDA" });
+            await client.StartAsync();
+
+            // The gateway acknowledges a subscription whether or not the market is open.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+            var acknowledged = false;
+            try
+            {
+                await foreach (var record in client.StreamAsync().WithCancellation(timeout.Token))
+                {
+                    if (record is ErrorMessage error)
+                        throw new InvalidOperationException($"gateway error: {error}");
+                    if (record is SystemMessage { Code: SystemCode.SubscriptionAck })
+                    {
+                        acknowledged = true;
+                        break;
+                    }
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+
+            Require(acknowledged, "no subscription acknowledgement within 30 seconds");
+        });
+    }
 }
 
 Console.WriteLine();
