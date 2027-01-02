@@ -15,6 +15,7 @@ A high-performance .NET client for [Databento](https://databento.com) market dat
 - [Symbol Mapping](#symbol-mapping)
 - [Backtesting](#backtesting)
 - [API Reference](#api-reference)
+- [Supported Platforms](#supported-platforms)
 - [Building from Source](#building-from-source)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
@@ -27,7 +28,7 @@ dotnet add package Databento.Client
 
 **Requirements:** .NET 8.0, .NET 9.0, .NET 10.0 or .NET 11.0 — the package ships a build for each (`net8.0`, `net9.0`, `net10.0`, `net11.0`)
 
-**Platforms:** Windows x64 (NuGet package) | Linux/macOS ([build from source](#building-from-source))
+**Platforms:** Windows x64 and Linux x64 work straight from the NuGet package. macOS, Linux ARM64 and Alpine need the native library [built from source](#building-from-source) — see [Supported Platforms](#supported-platforms)
 
 ## Quick Start
 
@@ -431,9 +432,25 @@ await using var client = new LiveClientBuilder()
     .Build();
 ```
 
+## Supported Platforms
+
+The .NET code runs anywhere .NET does. The native library underneath it (a wrapper around Databento's C++ client, [databento-cpp](https://github.com/databento/databento-cpp)) has to be compiled separately for each operating system and processor type, so the NuGet package carries ready-made copies only for the most common ones.
+
+| Platform | From the NuGet package | Notes |
+|---|---|---|
+| Windows x64 | Yes | |
+| Linux x64 | Yes | glibc 2.34+ and OpenSSL 3: Ubuntu 22.04+, Debian 12+, RHEL 9+, Amazon Linux 2023 |
+| Linux x64, older distributions (RHEL 8, Ubuntu 20.04) | No | Build from source; not tested |
+| Linux ARM64 (AWS Graviton, Raspberry Pi) | No | Build from source; not tested |
+| Alpine Linux (musl) | No | Build from source; not tested |
+| macOS (Apple Silicon or Intel) | No | Build from source; not tested by this project's CI |
+| Windows ARM64 | No | Not supported |
+
+On a platform marked "No", installing the package succeeds but the first call fails with a `DllNotFoundException` until you supply the native library yourself.
+
 ## Building from Source
 
-> **Note:** The NuGet package includes pre-built native libraries for **Windows x64 only**. Linux and macOS users must build from source.
+> **Note:** You only need this on a platform the NuGet package does not cover (see [Supported Platforms](#supported-platforms)), or to change the library itself. On Windows x64 and Linux x64, `dotnet add package Databento.Client` is enough.
 
 ### Windows
 
@@ -452,7 +469,7 @@ dotnet build -c Release
 ```bash
 # Prerequisites
 sudo apt-get update
-sudo apt-get install -y cmake build-essential libssl-dev libzstd-dev
+sudo apt-get install -y cmake build-essential libssl-dev libzstd-dev pkg-config libicu-dev
 
 # Clone and build
 git clone https://github.com/Alparse/databento-dotnet.git
@@ -486,6 +503,16 @@ dotnet build -c Release
 # Native library output: src/Databento.Interop/runtimes/osx-*/native/libdatabento_native.dylib
 ```
 
+### Using Your Own Build with the NuGet Package
+
+On a platform the package does not cover, you can keep using the NuGet package for the .NET code and supply only the native library:
+
+1. Build the native library on the target machine with `./build/build-native.sh --configuration Release` (steps above).
+2. Add the package to your app as usual: `dotnet add package Databento.Client`.
+3. Copy `libdatabento_native.so` (Linux) or `libdatabento_native.dylib` (macOS) into your app's output folder, next to your app's `.dll`.
+
+The library is looked for in the app's own folder first, so a copy placed there is used even when the package also contains one. Build it on the same operating system and processor type it will run on; a library built on x64 will not load on ARM64.
+
 ### Project Structure
 
 ```
@@ -502,14 +529,18 @@ databento-dotnet/
 
 ### DllNotFoundException
 
-The NuGet package includes native libraries for **Windows x64 only**.
+The NuGet package includes native libraries for **Windows x64** and **Linux x64**. The exception message lists every path that was searched and, when a file was found but could not load, the operating system's reason.
 
 **On Windows:**
 1. Try `dotnet restore --force`
 2. Install [VC++ 2022 Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe)
 
-**On Linux/macOS:**
-- You must [build from source](#building-from-source) - native libraries are not included in the NuGet package
+**On Linux x64:**
+- The library needs glibc 2.34 or later and the system's OpenSSL 3 and zstd (`libssl.so.3`, `libcrypto.so.3`, `libzstd.so.1`). Ubuntu 22.04+, Debian 12+, RHEL 9+ and Amazon Linux 2023 have them; on a minimal Debian or Ubuntu image run `apt-get install libssl3 libzstd1`
+- On older distributions (RHEL 8, Ubuntu 20.04), [build from source](#building-from-source)
+
+**On macOS, Linux ARM64 or Alpine:**
+- The package has no native library for these. [Build it from source](#building-from-source) and [copy it next to your app](#using-your-own-build-with-the-nuget-package)
 
 ### Connection Issues
 
