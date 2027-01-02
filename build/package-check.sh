@@ -68,7 +68,9 @@ STATUS=0
 for framework in "${FRAMEWORKS[@]}"; do
     echo
     echo "== $framework"
-    dotnet build -c Release -f "$framework" -p:DatabentoClientVersion="$VERSION" --nologo -v quiet -clp:ErrorsOnly
+    # TargetFrameworks is narrowed to the one being checked so that an SDK older than the
+    # newest target (for example the .NET 10 SDK) can still check the frameworks it supports.
+    dotnet build -c Release -p:TargetFrameworks="$framework" -p:DatabentoClientVersion="$VERSION" --nologo -v quiet -clp:ErrorsOnly
     if [[ "$WRITE_EXPECTED" == true ]]; then
         dotnet "bin/Release/$framework/PackageCheck.dll" --write-expected "$CHECK_DIR/Data/expected.txt"
         exit $?
