@@ -9,18 +9,18 @@
 
     <!-- Package Information -->
     <PackageId>Databento.Client</PackageId>
-    <Version>5.4.1</Version>
+    <Version>5.5.0</Version>
     <Authors>Alparse</Authors>
     <Company>Databento</Company>
     <Product>databento-dotnet</Product>
-    <Description>High-performance .NET client for Databento market data with live streaming, historical queries, backtesting, and reference data APIs. Supports all 20 DBN record types with async/await and IAsyncEnumerable. Targets .NET 8, .NET 9, .NET 10 and .NET 11.</Description>
-    <PackageTags>databento;market-data;financial;trading;streaming;historical;backtesting;real-time;dbn;equities;futures;options;net8;net9;net10;net11</PackageTags>
+    <Description>High-performance .NET client for Databento market data with live streaming, historical queries, backtesting, and reference data APIs. Supports all 20 DBN record types with async/await and IAsyncEnumerable. Targets .NET 8, 9, 10 and 11 on Windows x64, Linux x64 and Linux ARM64.</Description>
+    <PackageTags>databento;market-data;financial;trading;streaming;historical;backtesting;real-time;dbn;equities;futures;options;net8;net9;net10;net11;linux;arm64</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Alparse/databento-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
     <PackageProjectUrl>https://github.com/Alparse/databento-dotnet</PackageProjectUrl>
     <PackageReadmeFile>README.md</PackageReadmeFile>
-    <PackageReleaseNotes>v5.4.1: Packaging fix. Native debug (.pdb) files are no longer packed, which cuts the package from 10.9 MB to 3.6 MB and lets the symbols package pass nuget.org validation. Targets .NET 8, .NET 9 and .NET 10 (net10.0 added in 5.4.0). No code or API changes; native library unchanged from 5.3.7.</PackageReleaseNotes>
+    <PackageReleaseNotes>v5.5.0: Linux support and .NET 11. The package now includes native libraries for Linux x64 and Linux ARM64 (glibc 2.34+ with the system OpenSSL 3 and zstd: Ubuntu 22.04+, Debian 12+, RHEL 9+, Amazon Linux 2023), alongside Windows x64, so dotnet add package works on Linux without building from source. Adds a net11.0 target next to net8.0, net9.0 and net10.0. Clearer error message when the native library cannot load. No API changes; Windows native files unchanged from 5.4.1.</PackageReleaseNotes>
     <PackageRequireLicenseAcceptance>false</PackageRequireLicenseAcceptance>
 
     <!-- XML Documentation -->
