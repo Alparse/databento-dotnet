@@ -98,6 +98,12 @@ nupkg/
 
 # Data files
 *.dbn
+# ...except the small sample files the package check decodes
+!tests/PackageCheck/Data/*.dbn
+
+# Package check working folders
+artifacts/package-check/
+tests/PackageCheck/.packages/
 
 # Internal scratchpads
 testscratchpad1.internal/

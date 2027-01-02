@@ -1,3 +1,12 @@
 # Shell scripts must keep LF line endings on every platform; a CRLF checkout
 # (core.autocrlf=true on Windows) breaks them under WSL, Docker and Linux/macOS.
 *.sh text eol=lf
+
+# Sample market data and native libraries are binary; never convert line endings.
+*.dbn binary
+*.zst binary
+*.so binary
+*.so.* binary
+
+# Compared byte for byte on every platform.
+tests/PackageCheck/Data/expected.txt text eol=lf

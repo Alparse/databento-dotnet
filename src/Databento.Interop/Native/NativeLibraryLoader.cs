@@ -13,6 +13,14 @@ internal static class NativeLibraryLoader
     private static readonly object Lock = new();
     private static bool _initialized;
 
+    private const string LinuxRequirements =
+        "The Linux x64 library in this package needs glibc 2.34 or later and the system's " +
+        "OpenSSL 3 and zstd libraries (libssl.so.3, libcrypto.so.3, libzstd.so.1). " +
+        "Ubuntu 22.04+, Debian 12+ and RHEL 9+ provide them; on Debian or Ubuntu " +
+        "install them with: apt-get install libssl3 libzstd1. " +
+        "Linux ARM64 and musl-based distributions such as Alpine are not included in the package; " +
+        "build the native library from source for those (see BUILDING.md).";
+
     [ModuleInitializer]
     internal static void Initialize()
     {
@@ -118,6 +126,17 @@ internal static class NativeLibraryLoader
                         return handle;
                     }
                     diagnostics.AppendLine($"  [EXISTS BUT FAILED TO LOAD] {dllPath}");
+
+                    // TryLoad hides the reason. Load again to capture the system loader's own
+                    // message, which names the missing dependency or symbol version.
+                    try
+                    {
+                        return NativeLibrary.Load(dllPath);
+                    }
+                    catch (Exception loadEx)
+                    {
+                        diagnostics.AppendLine($"      Reason: {loadEx.Message}");
+                    }
                 }
                 catch (Exception ex)
                 {
@@ -128,6 +147,18 @@ internal static class NativeLibraryLoader
             {
                 diagnostics.AppendLine($"  [NOT FOUND] {dllPath}");
             }
+        }
+
+        if (!RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+        {
+            // The checks below are about Windows DLLs and would only mislead elsewhere.
+            if (RuntimeInformation.IsOSPlatform(OSPlatform.Linux))
+            {
+                diagnostics.AppendLine();
+                diagnostics.AppendLine(LinuxRequirements);
+            }
+
+            throw new DllNotFoundException(diagnostics.ToString());
         }
 
         // Check dependency status

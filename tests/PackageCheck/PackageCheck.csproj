@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Consumer app for the packed Databento.Client NuGet package.
+    It references the .nupkg (never the source), so it checks what users install.
+    Run it with build/package-check.sh; it is deliberately not part of the solution.
+  -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- The version comes from build/package-check.sh, which reads it from the packed file. -->
+    <PackageReference Include="Databento.Client" Version="[$(DatabentoClientVersion)]" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="Data\**\*" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

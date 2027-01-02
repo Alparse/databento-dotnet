@@ -35,8 +35,11 @@ choco install cmake visualstudio2022buildtools --installargs "--add Microsoft.Vi
 
 ```bash
 sudo apt-get update
-sudo apt-get install -y cmake build-essential libssl-dev libzstd-dev pkg-config
+sudo apt-get install -y cmake build-essential libssl-dev libzstd-dev pkg-config libicu-dev
 ```
+
+`libicu-dev` is needed by the .NET SDK itself; without it `dotnet` stops with
+"Couldn't find a valid ICU package".
 
 #### macOS
 
@@ -116,6 +119,18 @@ ls -la src/Databento.Interop/runtimes/linux-x64/native/libdatabento_native.so
 # macOS
 ls -la src/Databento.Interop/runtimes/osx-arm64/native/libdatabento_native.dylib
 ```
+
+### Check the NuGet Package
+
+```bash
+# Git Bash on Windows, or bash on Linux
+./build/package-check.sh
+```
+
+This packs `Databento.Client`, installs the packed file into the small console app in
+`tests/PackageCheck`, and decodes the sample DBN files in `tests/PackageCheck/Data`.
+It needs no API key. The same check runs in GitHub Actions on Windows and on several
+Linux distributions for every push.
 
 ### Check .NET Build
 

@@ -1,0 +1,148 @@
+name: Package check
+
+# Packs Databento.Client exactly as a release would, then installs the packed file
+# into a small console app (tests/PackageCheck) and decodes sample DBN files with it.
+# Needs no API key. Runs on Windows and on several Linux distributions.
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: "true"
+  DOTNET_CLI_TELEMETRY_OPTOUT: "true"
+
+jobs:
+  pack:
+    name: Pack
+    # Run only in the public repository; the private mirrors receive the same pushes.
+    if: github.repository == 'Alparse/databento-dotnet'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Pack Databento.Client
+        run: dotnet pack src/Databento.Client/Databento.Client.csproj -c Release -o package -v quiet -clp:ErrorsOnly
+
+      - name: Check the package holds every native file
+        run: |
+          nupkg="$(ls package/Databento.Client.*.nupkg)"
+          ls -la "$nupkg"
+          unzip -l "$nupkg" | grep -E 'runtimes/|lib/' || true
+          missing=0
+          for file in \
+            runtimes/win-x64/native/databento_native.dll \
+            runtimes/win-x64/native/libcrypto-3-x64.dll \
+            runtimes/win-x64/native/libssl-3-x64.dll \
+            runtimes/win-x64/native/zstd.dll \
+            runtimes/win-x64/native/legacy.dll \
+            runtimes/win-x64/native/msvcp140.dll \
+            runtimes/win-x64/native/vcruntime140.dll \
+            runtimes/win-x64/native/vcruntime140_1.dll \
+            runtimes/linux-x64/native/libdatabento_native.so \
+            lib/net8.0/Databento.Client.dll lib/net8.0/Databento.Interop.dll \
+            lib/net9.0/Databento.Client.dll lib/net9.0/Databento.Interop.dll \
+            lib/net10.0/Databento.Client.dll lib/net10.0/Databento.Interop.dll; do
+            if ! unzip -l "$nupkg" | grep -q " $file\$"; then
+              echo "Missing from the package: $file" >&2
+              missing=1
+            fi
+          done
+          if unzip -l "$nupkg" | grep -q '\.pdb$'; then
+            echo "The package contains .pdb files" >&2
+            missing=1
+          fi
+          exit $missing
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: package/*.nupkg
+          if-no-files-found: error
+
+  windows:
+    name: Windows
+    needs: pack
+    runs-on: windows-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Run the package check on .NET 8, 9 and 10
+        shell: bash
+        run: ./build/package-check.sh --package-dir package --framework net8.0 --framework net9.0 --framework net10.0
+
+  linux:
+    name: ${{ matrix.image }}
+    needs: pack
+    runs-on: ubuntu-latest
+    container: ${{ matrix.image }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - ubuntu:22.04
+          - ubuntu:24.04
+          - debian:12
+          - almalinux:9
+          - amazonlinux:2023
+
+    steps:
+      # Only what .NET itself needs. OpenSSL and zstd are deliberately not installed here:
+      # the check must pass with what these base images already provide.
+      - name: Install what the .NET SDK needs
+        run: |
+          if command -v apt-get > /dev/null; then
+            apt-get update
+            DEBIAN_FRONTEND=noninteractive apt-get install -y --no-install-recommends ca-certificates curl libicu-dev
+          else
+            dnf install -y --allowerasing ca-certificates curl libicu tar gzip findutils
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            9.0.x
+            10.0.x
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: package
+          path: package
+
+      - name: Show the system libraries the native library will use
+        run: |
+          cat /etc/os-release | grep PRETTY_NAME
+          ldd --version | head -n 1
+          ls -la /usr/lib/x86_64-linux-gnu/libssl.so.3 /usr/lib/x86_64-linux-gnu/libzstd.so.1 \
+                 /usr/lib64/libssl.so.3 /usr/lib64/libzstd.so.1 2>/dev/null || true
+
+      - name: Run the package check on .NET 8, 9 and 10
+        run: bash build/package-check.sh --package-dir package --framework net8.0 --framework net9.0 --framework net10.0

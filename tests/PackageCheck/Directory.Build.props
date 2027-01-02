@@ -1,0 +1,4 @@
+<Project>
+  <!-- Intentionally empty: stops the repository's Directory.Build.props from applying,
+       so this app builds the way an outside consumer's project would. -->
+</Project>
