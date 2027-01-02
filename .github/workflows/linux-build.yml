@@ -49,3 +49,60 @@ jobs:
             exit 1
           fi
           ls -la $found
+
+  package-binary:
+    # Builds the Linux x64 library that ships inside the NuGet package.
+    # AlmaLinux 9 is the oldest mainstream base with OpenSSL 3 (glibc 2.34), so a
+    # library built here also loads on Ubuntu 22.04+, Debian 12+ and Amazon Linux 2023.
+    # databento-cpp is built exactly as published: same CMake options as build-native.sh.
+    name: Linux x64 library for the package
+    if: github.repository == 'Alparse/databento-dotnet'
+    runs-on: ubuntu-latest
+    container: almalinux:9
+    timeout-minutes: 45
+
+    steps:
+      - name: Install native build tools
+        run: dnf install -y gcc-c++ make cmake git binutils openssl-devel libzstd-devel
+
+      - uses: actions/checkout@v4
+
+      - name: Show tool versions
+        run: |
+          cat /etc/redhat-release
+          ldd --version | head -n 1
+          cmake --version | head -n 1
+          gcc --version | head -n 1
+          openssl version
+
+      - name: Build native library
+        run: ./build/build-native.sh --configuration Release
+
+      - name: Strip debug information
+        run: strip --strip-unneeded src/Databento.Interop/runtimes/linux-x64/native/libdatabento_native.so
+
+      - name: Check what the library needs at run time
+        run: |
+          so=src/Databento.Interop/runtimes/linux-x64/native/libdatabento_native.so
+          ls -la "$so"
+          echo "--- shared libraries it loads"
+          readelf -d "$so" | grep NEEDED
+          glibc="$(objdump -T "$so" | grep -o 'GLIBC_[0-9.]*' | sort -uV | tail -n 1)"
+          glibcxx="$(objdump -T "$so" | grep -o 'GLIBCXX_[0-9.]*' | sort -uV | tail -n 1)"
+          openssl="$(objdump -T "$so" | grep -o 'OPENSSL_[0-9.]*' | sort -uV | tail -n 1)"
+          echo "--- newest symbol versions required: $glibc $glibcxx $openssl"
+          # Ubuntu 22.04 ships OpenSSL 3.0, so nothing newer than the 3.0.0 symbols may be used.
+          if [ "$openssl" != "OPENSSL_3.0.0" ]; then
+            echo "The library uses OpenSSL symbols newer than 3.0.0 ($openssl)" >&2
+            exit 1
+          fi
+          if [ "$(printf '%s\n' "$glibc" GLIBC_2.34 | sort -V | tail -n 1)" != "GLIBC_2.34" ]; then
+            echo "The library needs a glibc newer than 2.34 ($glibc)" >&2
+            exit 1
+          fi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64-native
+          path: src/Databento.Interop/runtimes/linux-x64/native/libdatabento_native.so
+          if-no-files-found: error
