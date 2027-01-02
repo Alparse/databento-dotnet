@@ -2,7 +2,7 @@
 
 [![NuGet](https://img.shields.io/badge/NuGet-v5.4.1-blue)](https://www.nuget.org/packages/Databento.Client)
 [![Downloads](https://img.shields.io/badge/Downloads-20.3K-blue)](https://www.nuget.org/packages/Databento.Client)
-[![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%209.0%20%7C%2010.0-purple)](https://dotnet.microsoft.com/)
+[![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%209.0%20%7C%2010.0%20%7C%2011.0-purple)](https://dotnet.microsoft.com/)
 [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
 
 A high-performance .NET client for [Databento](https://databento.com) market data. Stream real-time data or query historical records with async/await and IAsyncEnumerable.
@@ -25,7 +25,7 @@ A high-performance .NET client for [Databento](https://databento.com) market dat
 dotnet add package Databento.Client
 ```
 
-**Requirements:** .NET 8.0, .NET 9.0 or .NET 10.0 — the package ships a native build for each (`net8.0`, `net9.0`, `net10.0`)
+**Requirements:** .NET 8.0, .NET 9.0, .NET 10.0 or .NET 11.0 — the package ships a build for each (`net8.0`, `net9.0`, `net10.0`, `net11.0`)
 
 **Platforms:** Windows x64 (NuGet package) | Linux/macOS ([build from source](#building-from-source))
 
@@ -438,7 +438,7 @@ await using var client = new LiveClientBuilder()
 ### Windows
 
 ```powershell
-# Prerequisites: .NET 10 SDK, CMake 3.24+, Visual Studio 2019+
+# Prerequisites: .NET 11 SDK, CMake 3.24+, Visual Studio 2019+
 
 # Full build (native + .NET)
 .\build\build-all.ps1 -Configuration Release

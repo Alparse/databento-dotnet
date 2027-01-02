@@ -1,7 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <TargetFrameworks>net8.0;net9.0;net10.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net9.0;net10.0;net11.0</TargetFrameworks>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
@@ -13,8 +13,8 @@
     <Authors>Alparse</Authors>
     <Company>Databento</Company>
     <Product>databento-dotnet</Product>
-    <Description>High-performance .NET client for Databento market data with live streaming, historical queries, backtesting, and reference data APIs. Supports all 20 DBN record types with async/await and IAsyncEnumerable. Targets .NET 8, .NET 9 and .NET 10.</Description>
-    <PackageTags>databento;market-data;financial;trading;streaming;historical;backtesting;real-time;dbn;equities;futures;options;net8;net9;net10</PackageTags>
+    <Description>High-performance .NET client for Databento market data with live streaming, historical queries, backtesting, and reference data APIs. Supports all 20 DBN record types with async/await and IAsyncEnumerable. Targets .NET 8, .NET 9, .NET 10 and .NET 11.</Description>
+    <PackageTags>databento;market-data;financial;trading;streaming;historical;backtesting;real-time;dbn;equities;futures;options;net8;net9;net10;net11</PackageTags>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/Alparse/databento-dotnet</RepositoryUrl>
     <RepositoryType>git</RepositoryType>
@@ -39,6 +39,7 @@
     <None Include="..\Databento.Interop\bin\$(Configuration)\net8.0\Databento.Interop.dll" Pack="true" PackagePath="lib\net8.0" />
     <None Include="..\Databento.Interop\bin\$(Configuration)\net9.0\Databento.Interop.dll" Pack="true" PackagePath="lib\net9.0" />
     <None Include="..\Databento.Interop\bin\$(Configuration)\net10.0\Databento.Interop.dll" Pack="true" PackagePath="lib\net10.0" />
+    <None Include="..\Databento.Interop\bin\$(Configuration)\net11.0\Databento.Interop.dll" Pack="true" PackagePath="lib\net11.0" />
   </ItemGroup>
 
   <ItemGroup>

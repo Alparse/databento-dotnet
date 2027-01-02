@@ -10,9 +10,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **Linux x64 in the NuGet package** — the package now carries `libdatabento_native.so` under `runtimes/linux-x64/native`, so `dotnet add package Databento.Client` works on Linux x64 without building the native library from source. It needs glibc 2.34 or later and the system's OpenSSL 3 and zstd libraries, which Ubuntu 22.04+, Debian 12+, RHEL 9+ and Amazon Linux 2023 provide. Windows x64 files are unchanged. Linux ARM64, Alpine (musl) and macOS still require building from source
-- **Package check** — `build/package-check.sh` packs the package, installs it into the console app in `tests/PackageCheck` and decodes sample DBN files. GitHub Actions runs it on Windows and five Linux distributions, on .NET 8, 9 and 10, for every push. No API key needed
+- **.NET 11 support** — the package now targets `net11.0` alongside `net8.0`, `net9.0` and `net10.0`. .NET 11 apps resolve a `net11.0` build instead of falling back to the `net10.0` one. No API changes
+- **Package check** — `build/package-check.sh` packs the package, installs it into the console app in `tests/PackageCheck` and decodes sample DBN files. GitHub Actions runs it on Windows and five Linux distributions, on .NET 8, 9, 10 and 11, for every push. No API key needed
 
 ### Changed
+
+- **Building from source now needs the .NET 11 SDK** — required to compile the `net11.0` target. Installing from NuGet is unaffected
 
 - **Clearer error when the native library cannot load** — the message now includes the operating system's own reason (for example the missing library or symbol version), and on Linux it lists what the library needs instead of the Windows DLL checklist
 

@@ -50,7 +50,7 @@ echo "== Package: $(basename "$PACKAGE") ($(wc -c < "$PACKAGE") bytes)"
 
 if [[ ${#FRAMEWORKS[@]} -eq 0 ]]; then
     # Every target framework whose runtime is installed on this machine.
-    for major in 8 9 10; do
+    for major in 8 9 10 11; do
         if dotnet --list-runtimes | grep -q "^Microsoft.NETCore.App $major\."; then
             FRAMEWORKS+=("net$major.0")
         else

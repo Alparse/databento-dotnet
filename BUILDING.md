@@ -6,9 +6,9 @@ This guide covers the complete build process for the databento-dotnet project.
 
 ### Required Tools
 
-1. **.NET 10 SDK** (the library targets net8.0, net9.0 and net10.0)
-   - Download: https://dotnet.microsoft.com/download/dotnet/10.0
-   - Verify: `dotnet --version` (should be 10.0 or later)
+1. **.NET 11 SDK** (the library targets net8.0, net9.0, net10.0 and net11.0)
+   - Download: https://dotnet.microsoft.com/download/dotnet/11.0
+   - Verify: `dotnet --version` (should be 11.0 or later)
 
 2. **CMake 3.24+**
    - Download: https://cmake.org/download/
